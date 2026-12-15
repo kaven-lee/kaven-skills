@@ -1,6 +1,7 @@
 ---
 name: i18n-next-intl
-description: While implementing a task, translate user-facing copy into Chinese and English and write it to the next-intl messages/en and messages/zh-cn files. Render links and formatting with rich tags and t.rich, then list this task's copy by name, zh-cn, and en. Use when a task adds or changes user-facing copy and needs i18n, internationalization, 国际化, or 文案.
+description: Translate this task's user-facing copy into Chinese and English and write it to next-intl message files.
+disable-model-invocation: true
 ---
 
 # Internationalize task copy

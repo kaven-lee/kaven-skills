@@ -1,6 +1,7 @@
 ---
 name: resolve-merge-conflicts
-description: Read the current branch and the merge source branch, then resolve an in-progress merge or rebase conflict. Resolve mechanical conflicts directly and say which side was kept. Ask the user before choosing when both sides change behavior. Leave the commit until the user explicitly asks. Use when resolving an in-progress git merge conflict or rebase conflict, or when the user says 解决冲突, 合并冲突, or merge conflict.
+description: Resolve an in-progress git merge or rebase conflict. Ask before keeping one side when both sides change behavior.
+disable-model-invocation: true
 ---
 
 # Resolve merge conflicts
