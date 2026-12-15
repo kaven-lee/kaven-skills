@@ -1,50 +1,34 @@
 ---
 name: resolve-merge-conflicts
-description: Resolve an in-progress git merge or rebase conflict. Ask before keeping one side when both sides change behavior.
+description: Handle conflicts already produced by a Git merge or rebase. Identify both sides' changes, merge compatible content, ask before a behavior tradeoff, then stage per file and verify.
 disable-model-invocation: true
 ---
 
-# Resolve merge conflicts
+# Resolve an in-progress Git conflict
 
-## 1. Read both branches
+## 1. Confirm the operation and both sides
 
-Done when the current branch, the merge or rebase source branch, and every unmerged file are known.
+Start with `git status` to see the operation type and existing changes, and `git diff --name-only --diff-filter=U` to list unresolved paths. When there are no unresolved paths, report the current branch and operation state and stop. If the conflicts come from some other operation, explain the situation and stop.
 
-- Current branch: `git branch --show-current`
-- Merge in progress: source from `git name-rev --name-only MERGE_HEAD`, cross-check `.git/MERGE_MSG` when the name is ambiguous
-- Rebase in progress: the branch being replayed is in `.git/rebase-merge/head-name` or the matching `.git/rebase-apply` record; the target is `onto`
-- Unmerged files: `git diff --name-only --diff-filter=U`
+Use `git rev-parse --git-path <path>` to locate Git state files, so worktrees are covered. Use `git ls-files -u` to see each path's index stages.
 
-When no merge or rebase is in progress and no file is unmerged, report the current branch, say there is nothing to resolve, and stop.
+| Operation | Stage 2 (ours) | Stage 3 (theirs) |
+| --- | --- | --- |
+| merge | Current `HEAD`; branch from `git branch --show-current` | The incoming `MERGE_HEAD`; cross-check the source with `MERGE_MSG` |
+| rebase | The target base plus commits already replayed, which is the current `HEAD` | The original-branch commit being replayed, usually `REBASE_HEAD` |
 
-## 2. Classify each hunk
+During a rebase, read the original branch and the target base from `head-name` and `onto` under `rebase-merge` or `rebase-apply`. When a branch name cannot be confirmed, report the commit ID. Do not guess the branch from ours/theirs.
 
-Done when every hunk is marked mechanical or a tradeoff. Read both commit messages and the code around the conflict first, so each side's intended behavior is clear.
+## 2. Judge hunk by hunk, then ask in one pass
 
-Resolve a mechanical conflict directly, and record which side was kept:
+Read both sides' commit messages, the surrounding context, and edits already in the working tree. Use `git show ":1:path"` for the common base; stages 2 and 3 work the same way. When a stage is missing, use the status to check for an add, delete, or rename. Do not treat a missing stage as an empty file.
 
-- Whitespace, formatting, or import and declaration order
-- One side already contains the other side's change
-- A generated file that the project's existing command can regenerate
+- Cases that can be handled directly include formatting or ordering with no semantic effect, one side already containing the other side's change, and changes whose intents can coexist. For generated files, resolve the source files first, then regenerate with the project's existing command.
+- When behavior, copy, an API, or data are mutually exclusive, when a delete conflicts with a modification, when the conflict is binary, or when the intent cannot be judged, leave the hunk as it is. List every pending choice at once. For each item, give the file and location, what each side does, numbered options, and the reason for the recommendation. Wait for the user's choice before writing the related conflict hunks.
 
-Ask the user before a tradeoff. Leave that hunk untouched until they choose:
+## 3. Resolve per path and verify
 
-- Both sides change behavior, copy, an API, or data, and both cannot be kept
-- A binary file
-- Neither side clearly matches the purpose of this merge
-
-Ask every tradeoff in one pass. For each one, name the file, say what each side did, and give one recommended option. After the user answers, write only the side they chose.
-
-## 3. Write the resolution
-
-Done when conflict markers are gone, every intent that can coexist is still present, and the resolution adds no behavior that neither side had.
-
-- Where both intents can coexist, combine them
-- Resolve mechanical hunks using the classification from step 2
-- Write tradeoff hunks only as the user chose
-- `git add` resolved files so git marks them resolved
-- Stop in the working tree. Leave the merge commit and `rebase --continue` until the user explicitly asks
-
-## 4. Report
-
-Done when the report names the current branch, the source branch, which side was kept for each resolved file, and any tradeoff still waiting on the user.
+- Keep changes that are compatible on both sides, and keep edits the user already made. Handle mutually exclusive parts according to the user's choice. Do not introduce extra behavior.
+- Check the whole file. Run `git add -- <path>` only after every conflict hunk is handled and no markers remain. When the path should be deleted, use `git rm -- <path>`. If staging would also pick up unrelated edits, leave the file as it is and say why.
+- Use `git diff --cached --check -- <resolved paths>` to check for markers and whitespace problems, review the staged diff, and run the relevant tests. List unresolved paths again and check `git status`. Report that this round's conflicts are cleared only when the unresolved list is empty.
+- Report both branches or commits, what was kept in each file, the staging state, the verification result, and any choices still pending. Unless the user explicitly asks, stop in the current operation: do not commit and do not run `git rebase --continue`.
