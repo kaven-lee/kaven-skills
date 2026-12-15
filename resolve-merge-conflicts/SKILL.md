@@ -1,49 +1,49 @@
 ---
 name: resolve-merge-conflicts
-description: 读取当前分支和合并来源分支，解决进行中的 merge 或 rebase 冲突。机械冲突直接解开并说明采用了哪一侧；行为取舍先问用户，提交留到用户明确要求之后。Use when resolving an in-progress git merge conflict or rebase conflict, or when the user says 解决冲突, 合并冲突, or merge conflict.
+description: Read the current branch and the merge source branch, then resolve an in-progress merge or rebase conflict. Resolve mechanical conflicts directly and say which side was kept. Ask the user before choosing when both sides change behavior. Leave the commit until the user explicitly asks. Use when resolving an in-progress git merge conflict or rebase conflict, or when the user says 解决冲突, 合并冲突, or merge conflict.
 ---
 
-# 解决合并冲突
+# Resolve merge conflicts
 
-## 1. 读取双方分支
+## 1. Read both branches
 
-完成标准：说得出当前分支，以及合并或 rebase 的来源分支；列得出全部未解决文件。
+Done when the current branch, the merge or rebase source branch, and every unmerged file are known.
 
-- 当前分支：`git branch --show-current`
-- 合并进行中：来源用 `git name-rev --name-only MERGE_HEAD`，必要时对照 `.git/MERGE_MSG`
-- rebase 进行中：正在重放的分支在 `.git/rebase-merge/head-name` 或 `.git/rebase-apply` 的对应记录里，目标在 `onto`
-- 未解决文件：`git diff --name-only --diff-filter=U`
+- Current branch: `git branch --show-current`
+- Merge in progress: source from `git name-rev --name-only MERGE_HEAD`, cross-check `.git/MERGE_MSG` when the name is ambiguous
+- Rebase in progress: the branch being replayed is in `.git/rebase-merge/head-name` or the matching `.git/rebase-apply` record; the target is `onto`
+- Unmerged files: `git diff --name-only --diff-filter=U`
 
-工作区没有进行中的合并或 rebase，且没有未解决文件时：报告当前分支，说明当前没有可解的冲突，然后停止。
+When no merge or rebase is in progress and no file is unmerged, report the current branch, say there is nothing to resolve, and stop.
 
-## 2. 给每个冲突块分类
+## 2. Classify each hunk
 
-完成标准：每个冲突块都标成「机械」或「取舍」。先读两侧提交说明和冲突周围的代码，弄清各自要保住的行为。
+Done when every hunk is marked mechanical or a tradeoff. Read both commit messages and the code around the conflict first, so each side's intended behavior is clear.
 
-机械冲突直接解开，并在结果里写明采用了哪一侧：
+Resolve a mechanical conflict directly, and record which side was kept:
 
-- 空白、格式、import 或声明顺序
-- 一侧的改动完整包含另一侧
-- 生成文件可以按项目既有命令重新生成
+- Whitespace, formatting, or import and declaration order
+- One side already contains the other side's change
+- A generated file that the project's existing command can regenerate
 
-取舍先问用户。选定之前，这个冲突块保持不动：
+Ask the user before a tradeoff. Leave that hunk untouched until they choose:
 
-- 两侧都改了行为、文案、接口或数据，而且不能同时保留
-- 二进制文件
-- 看不出哪一侧符合这次合并的目的
+- Both sides change behavior, copy, an API, or data, and both cannot be kept
+- A binary file
+- Neither side clearly matches the purpose of this merge
 
-一次问完全部分取舍。每一项给出文件、两侧分别做了什么，并给出一个推荐选项。用户回答后，只按选定的那一侧写。
+Ask every tradeoff in one pass. For each one, name the file, say what each side did, and give one recommended option. After the user answers, write only the side they chose.
 
-## 3. 写入解法
+## 3. Write the resolution
 
-完成标准：冲突标记已经消失；两侧意图能并存的都还在；没有写出两侧都不存在的新行为。
+Done when conflict markers are gone, every intent that can coexist is still present, and the resolution adds no behavior that neither side had.
 
-- 能同时保留时，合成一份
-- 机械冲突按第 2 步的分类解开
-- 取舍只按用户的选择写
-- `git add` 已解决的文件，让 git 把它们标成已解决
-- 停在工作区。合并提交和 `rebase --continue` 留到用户明确要求之后
+- Where both intents can coexist, combine them
+- Resolve mechanical hunks using the classification from step 2
+- Write tradeoff hunks only as the user chose
+- `git add` resolved files so git marks them resolved
+- Stop in the working tree. Leave the merge commit and `rebase --continue` until the user explicitly asks
 
-## 4. 回报
+## 4. Report
 
-完成标准：回报里有当前分支、来源分支、每个已解文件采用了哪一侧，以及还在等用户决定的取舍。
+Done when the report names the current branch, the source branch, which side was kept for each resolved file, and any tradeoff still waiting on the user.

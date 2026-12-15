@@ -1,37 +1,37 @@
 ---
 name: i18n-next-intl
-description: 做需求时把用户可见文案翻译成中文和英文，写入 next-intl 的 messages/en 与 messages/zh-cn。外链和格式用 rich 标签并在组件里接上 t.rich，最后按 name、zh-cn、en 列出本次文案。Use when a task adds or changes user-facing copy and needs i18n, internationalization, 国际化, or 文案.
+description: While implementing a task, translate user-facing copy into Chinese and English and write it to the next-intl messages/en and messages/zh-cn files. Render links and formatting with rich tags and t.rich, then list this task's copy by name, zh-cn, and en. Use when a task adds or changes user-facing copy and needs i18n, internationalization, 国际化, or 文案.
 ---
 
-# 需求文案国际化
+# Internationalize task copy
 
-这次任务里新增或改动的用户可见文案走这里。日志、注释、代码标识符保持原样。
+User-facing copy added or changed in this task goes through here. Leave logs, comments, and code identifiers as they are.
 
-## 1. 定位 message 文件
+## 1. Locate the message files
 
-完成标准：确定 namespace，且 `messages/en` 与 `messages/zh-cn` 都存在。
+Done when the namespace is chosen and both `messages/en` and `messages/zh-cn` exist.
 
-- 文案在 `messages/{locale}/{namespace}.json`。文件名就是 namespace，例如 `messages/zh-cn/stores.json`
-- 组件已有 `useTranslations('stores')` 时，沿用该 namespace
-- 还没有时，按页面功能对应已有 json（商店页面对 `stores.json`）
-- 对不上，或有多个候选：先问用户，再写文件
-- 需要新建 namespace 时，先确认名称，再在 `en` 和 `zh-cn` 各建一份同名 json
-- 找不到这两个 locale 目录：停下，问 message 目录在哪
+- Copy lives in `messages/{locale}/{namespace}.json`. The filename is the namespace, for example `messages/zh-cn/stores.json`
+- When the component already calls `useTranslations('stores')`, keep that namespace
+- Otherwise match the page's feature to an existing json file (a stores page maps to `stores.json`)
+- When nothing matches, or more than one file could, ask the user before writing
+- When a new namespace is required, confirm the name first, then create the same json file under both `en` and `zh-cn`
+- When those two locale directories are missing, stop and ask where the message directory is
 
-写入范围只有 `en` 和 `zh-cn`。其他 locale 保持原文件，并在结果里说明未改。
+Write only `en` and `zh-cn`. Leave every other locale file unchanged, and say so in the result.
 
-## 2. 写入两侧文案
+## 2. Write both locales
 
-完成标准：同一个 key 在 `en` 和 `zh-cn` 都有值；嵌套、驼峰和缩进与该文件已有 key 一致。
+Done when the same key has a value in both `en` and `zh-cn`, and nesting, camelCase, and indentation match the keys already in that file.
 
-- 汇报路径是 namespace 加点号：`stores.connectEtsyShop`。嵌套则是 `projects.publish.selectStore.title`
-- 中文和英文都写成自然文案，两侧一起落文件
-- 变量沿用该文件的花括号，例如 `{name}`、`{count}`
-- 新 key 放在相邻 key 旁边，保留文件原有的键顺序
+- Report each path as namespace plus dotted keys: `stores.connectEtsyShop`. Nested keys look like `projects.publish.selectStore.title`
+- Write natural Chinese and natural English, and land both in the files together
+- Keep the file's existing brace placeholders, such as `{name}` and `{count}`
+- Place a new key beside related keys, and keep the file's existing key order
 
-## 3. 外链和格式
+## 3. Links and formatting
 
-完成标准：带链接或格式的句子在 JSON 里使用 rich 标签，组件用 `t.rich` 把标签映射出去；纯文本用 `t('key')`。两侧的标签和变量一一对应。链接地址放在组件里，不写进 JSON。
+Done when a sentence with a link or formatting uses rich tags in JSON, and the component maps those tags with `t.rich`. Plain text uses `t('key')`. Tags and placeholders match on both sides. URLs stay in the component, not in JSON.
 
 ```json
 "connectAgreement": "连接即表示你同意我们的<terms>服务条款</terms>和<privacy>隐私政策</privacy>。"
@@ -48,15 +48,15 @@ t.rich('connectAgreement', {
 })
 ```
 
-- 加粗等同理：`<bold>{name}</bold>`，映射到带样式的元素
-- 站内链接用项目已有的 locale `Link`；外链用 `<a href={url} target="_blank" rel="noopener noreferrer">`
-- 标签名表达含义，例如 `terms`、`privacy`、`bold`
-- 链接地址还不清楚时，先问用户，再写组件映射
-- 组件里的用户可见硬编码换成 `t()` 或 `t.rich()`
+- Bold works the same way: `<bold>{name}</bold>`, mapped to a styled element
+- In-app links use the project's locale-aware `Link`. External links use `<a href={url} target="_blank" rel="noopener noreferrer">`
+- Name each tag for what it is, such as `terms`, `privacy`, or `bold`
+- When the URL is not known yet, ask the user before wiring the component
+- Replace hardcoded user-facing copy in the component with `t()` or `t.rich()`
 
-## 4. 列出本次文案
+## 4. List this task's copy
 
-完成标准：本次新增或修改的每一条都在表里，且与两个 message 文件一致。列名固定为 `name`、`zh-cn`、`en`。
+Done when every string added or edited in this task appears in the table and matches the two message files. The columns are exactly `name`, `zh-cn`, and `en`.
 
 ```
 name  zh-cn  en
